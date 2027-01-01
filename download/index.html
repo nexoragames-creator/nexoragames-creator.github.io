@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Download Slime-Skyward-Nexora.apk</title>
+<style>body{background:#0b1d33;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:48px 20px}a{color:#ffd96e;font-weight:700}</style>
+</head><body>
+<p>Mengunduh <b>Slime-Skyward-Nexora.apk</b>…</p>
+<p id="msg"></p>
+<script>
+(async () => {
+  try {
+    const r = await fetch('../Slime-Skyward-Nexora.apk.b64.txt', {cache:'no-store'});
+    if (!r.ok) throw new Error(r.status);
+    const b64 = (await r.text()).replace(/\s+/g,'');
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+    const blob = new Blob([bytes], {type:'application/vnd.android.package-archive'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Slime-Skyward-Nexora.apk';
+    document.body.appendChild(a);
+    a.click();
+    document.getElementById('msg').innerHTML = 'Apabila unduhan tidak mulai, ketuk <a href="#" onclick="location.reload();return false;">di sini</a>.';
+  } catch(e) {
+    document.getElementById('msg').textContent = 'Unduhan gagal, silakan refresh halaman ini.';
+  }
+})();
+</script></body></html>
