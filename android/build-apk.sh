@@ -24,14 +24,11 @@ mkdir -p "$BUILD/compiled" "$BUILD/gen" "$BUILD/classes" "$BUILD/dex" "$OUT"
 echo "[1/6] Compile resources..."
 "$BT/aapt2" compile --dir res -o "$BUILD/compiled/res.zip"
 
-echo "[2/6] Link manifest + resources + assets game offline..."
-ASSETS_ARG=()
-if [ -d assets ]; then ASSETS_ARG=(-A assets); fi
+echo "[2/6] Link manifest + resources..."
 "$BT/aapt2" link \
   -I "$ANDROID_JAR" \
   --manifest AndroidManifest.xml \
   --java "$BUILD/gen" \
-  "${ASSETS_ARG[@]}" \
   -o "$BUILD/unsigned.apk" \
   "$BUILD/compiled/res.zip"
 

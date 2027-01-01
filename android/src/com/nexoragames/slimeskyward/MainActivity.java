@@ -14,6 +14,8 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.ConnectivityManager;
+import android.net.NetworkInfo;
 import android.net.Uri;
 import android.net.http.SslError;
 import android.os.Build;
@@ -27,10 +29,8 @@ import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
-import android.webkit.MimeTypeMap;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
-import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -41,22 +41,11 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.Map;
-
 public class MainActivity extends Activity {
 
-    // ====== GAME OFFLINE & LINK SOSMED (edit di sini bila perlu) ======
-    // Game dibundel di assets/game/ dan disajikan lewat host virtual lokal,
-    // sehingga bisa dimainkan offline total tanpa izin internet.
-    private static final String ASSET_HOST = "appassets.androidplatform.net";
+    // ====== LINK GAME & SOSMED (edit di sini bila perlu) ======
     private static final String GAME_URL =
-            "https://" + ASSET_HOST + "/index.html?lang=en";
+            "https://tesaguridesu.com/games/slime-skyward/?lang=en";
     private static final String TIKTOK_URL =
             "https://www.tiktok.com/@nexora_games2026";
     private static final String YOUTUBE_URL =
@@ -328,7 +317,7 @@ public class MainActivity extends Activity {
         layout.setBackgroundColor(Color.parseColor("#0A1120"));
 
         TextView title = new TextView(this);
-        title.setText("Game gagal dimuat");
+        title.setText("Koneksi terputus");
         title.setTextColor(Color.WHITE);
         title.setTextSize(22);
         title.setTypeface(Typeface.DEFAULT_BOLD);
@@ -336,7 +325,7 @@ public class MainActivity extends Activity {
         layout.addView(title);
 
         TextView message = new TextView(this);
-        message.setText("Terjadi kendala saat memuat game offline ini.\nSilakan coba lagi, Kak.");
+        message.setText("Game ini memerlukan internet.\nPeriksa koneksi Kak, lalu coba lagi.");
         message.setTextColor(Color.parseColor("#B9C6D8"));
         message.setTextSize(15);
         message.setGravity(Gravity.CENTER);
@@ -422,28 +411,6 @@ public class MainActivity extends Activity {
                 return handleUrl(Uri.parse(url));
             }
 
-            /**
-             * Sajikan seluruh aset game dari dalam APK (offline total).
-             * Permintaan jaringan ke luar diblokir agar game tidak
-             * bergantung pada internet sama sekali.
-             */
-            @Override
-            public WebResourceResponse shouldInterceptRequest(
-                    WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
-                if (uri != null && ASSET_HOST.equals(uri.getHost())) {
-                    return serveBundledAsset(uri.getPath());
-                }
-                String scheme = uri == null ? null : uri.getScheme();
-                if ("http".equals(scheme) || "https".equals(scheme)) {
-                    // Blokir semua sumber daya eksternal (offline total).
-                    return new WebResourceResponse("text/plain", "UTF-8",
-                            404, "Offline", new HashMap<String, String>(),
-                            new ByteArrayInputStream(new byte[0]));
-                }
-                return null;
-            }
-
             @Override
             public void onPageFinished(WebView view, String url) {
                 firstLoadDone = true;
@@ -501,66 +468,14 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** Baca berkas game yang dibundel di assets/game/. */
-    private WebResourceResponse serveBundledAsset(String rawPath) {
-        String path = rawPath == null ? "" : rawPath;
-        try {
-            path = URLDecoder.decode(path, StandardCharsets.UTF_8.name());
-        } catch (Exception ignored) {
-            // pakai path apa adanya
-        }
-        while (path.startsWith("/")) path = path.substring(1);
-        if (path.isEmpty()) path = "index.html";
-        if (path.contains("..")) {
-            return new WebResourceResponse("text/plain", "UTF-8", 403,
-                    "Forbidden", new HashMap<String, String>(),
-                    new ByteArrayInputStream(new byte[0]));
-        }
-        try {
-            InputStream stream = getAssets().open("game/" + path);
-            String mime = mimeTypeFor(path);
-            String encoding = (mime.startsWith("text/")
-                    || mime.contains("javascript") || mime.contains("json"))
-                    ? "UTF-8" : null;
-            Map<String, String> headers = new HashMap<>();
-            headers.put("Cache-Control", "no-store");
-            headers.put("Access-Control-Allow-Origin", "*");
-            return new WebResourceResponse(mime, encoding, 200, "OK",
-                    headers, stream);
-        } catch (IOException e) {
-            return new WebResourceResponse("text/plain", "UTF-8", 404,
-                    "Not Found", new HashMap<String, String>(),
-                    new ByteArrayInputStream(new byte[0]));
-        }
-    }
-
-    private String mimeTypeFor(String path) {
-        String lower = path.toLowerCase();
-        if (lower.endsWith(".html") || lower.endsWith(".htm")) return "text/html";
-        if (lower.endsWith(".js") || lower.endsWith(".mjs")) return "text/javascript";
-        if (lower.endsWith(".css")) return "text/css";
-        if (lower.endsWith(".json")) return "application/json";
-        if (lower.endsWith(".wasm")) return "application/wasm";
-        if (lower.endsWith(".svg")) return "image/svg+xml";
-        if (lower.endsWith(".mp3")) return "audio/mpeg";
-        if (lower.endsWith(".ogg")) return "audio/ogg";
-        if (lower.endsWith(".wav")) return "audio/wav";
-        if (lower.endsWith(".m4a")) return "audio/mp4";
-        int dot = lower.lastIndexOf('.');
-        if (dot >= 0) {
-            String mime = MimeTypeMap.getSingleton()
-                    .getMimeTypeFromExtension(lower.substring(dot + 1));
-            if (mime != null) return mime;
-        }
-        return "application/octet-stream";
-    }
-
-    /** Halaman game lokal tetap di dalam aplikasi; tautan lain dibuka di aplikasi/browser luar. */
+    /** Domain game tetap di dalam aplikasi; tautan lain dibuka di aplikasi/browser luar. */
     private boolean handleUrl(Uri uri) {
         if (uri == null) return true;
         String scheme = uri.getScheme();
         if ("http".equals(scheme) || "https".equals(scheme)) {
-            if (ASSET_HOST.equals(uri.getHost())) {
+            String host = uri.getHost();
+            if (host != null && (host.equals("tesaguridesu.com")
+                    || host.endsWith(".tesaguridesu.com"))) {
                 return false;
             }
             openExternal(uri.toString(), new String[]{});
@@ -575,7 +490,10 @@ public class MainActivity extends Activity {
     }
 
     private void loadGame() {
-        // Offline total: game dimuat dari aset di dalam APK.
+        if (!isOnline()) {
+            showError();
+            return;
+        }
         errorOverlay.setVisibility(View.GONE);
         if (!firstLoadDone) loadingOverlay.setVisibility(View.VISIBLE);
         if (webView.getUrl() == null) {
@@ -588,6 +506,14 @@ public class MainActivity extends Activity {
     private void showError() {
         loadingOverlay.setVisibility(View.GONE);
         errorOverlay.setVisibility(View.VISIBLE);
+    }
+
+    private boolean isOnline() {
+        ConnectivityManager cm = (ConnectivityManager)
+                getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) return true;
+        NetworkInfo info = cm.getActiveNetworkInfo();
+        return info != null && info.isConnected();
     }
 
     private void openExternal(String url, String[] preferredPackages) {

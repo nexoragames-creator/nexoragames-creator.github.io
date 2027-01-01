@@ -1,23 +1,23 @@
 # Slime Skyward — Nexora Games
 
-Halaman hosting unduhan **Slime Skyward APK** (Android native) oleh Nexora Games.
+Halaman hosting unduhan **Slime Skyward APK** (Android native WebView)
+oleh Nexora Games. APK siap diunduh langsung dari halaman utama.
 
-- 🌐 Halaman unduhan: https://nexoragames-creator.github.io/
+- 🌐 Unduh APK: https://nexoragames-creator.github.io/
 - 🎮 Game asli (web): https://tesaguridesu.com/games/slime-skyward/?lang=en
 
 ## Tentang aplikasi
 
-- Package: `com.nexoragames.slimeskyward` • Versi 1.1 Offline
-- Minimal Android 7.0 (API 24), fullscreen portrait
-- **Offline total**: seluruh aset game dibundel di dalam APK dan aplikasi
-  tidak meminta izin internet, sehingga single player bisa dimainkan
-  tanpa koneksi sama sekali setelah terinstal
+- Package: `com.nexoragames.slimeskyward` • Versi 1.0 • 89 KB
+- Minimal Android 7.0 (API 24), fullscreen portrait, single player
 - Menu sosmed premium di pojok kanan atas: tombol bintang emas kecil yang
   membuka TikTok, YouTube, Website, dan Telegram Nexora Games, lalu menutup
   otomatis agar tidak menghalangi permainan
+- SHA-256 APK: `22de6305d687c769ac559aff724df8809f2ae93dd6a551f9e9dca853a89f75f9`
 
-> Status: APK versi offline total sedang disiapkan. Tombol unduh di halaman
-> utama akan aktif begitu berkas APK final diunggah ke repo ini.
+Berkas `Slime-Skyward-Nexora.apk.b64.txt` adalah APK yang disimpan dalam
+format base64; tombol unduh di halaman utama merakitnya kembali menjadi
+`Slime-Skyward-Nexora.apk` langsung di browser.
 
 ## Sosial media Nexora Games
 
@@ -28,8 +28,7 @@ Halaman hosting unduhan **Slime Skyward APK** (Android native) oleh Nexora Games
 
 ## Source code
 
-Folder `android/` berisi source aplikasi (Java native + WebView lokal).
-Aset game ditempatkan di `android/assets/game/` saat build final.
+Folder `android/` berisi source aplikasi (Java native + WebView).
 Build ulang dengan JDK 17 dan Android SDK 34:
 
 ```bash
