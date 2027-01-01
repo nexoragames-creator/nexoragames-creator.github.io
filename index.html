@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slime Skyward — Nexora Games</title>
+<meta name="description" content="Unduh Slime Skyward APK Android dari Nexora Games. Lompat setinggi langit bersama slime hijau!">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    background: linear-gradient(180deg,#0b1d33 0%,#123a63 45%,#1d6fa5 75%,#0a1120 100%);
+    color:#fff; min-height:100vh; overflow-x:hidden;
+  }
+  .stars { position:fixed; inset:0; pointer-events:none; opacity:.8;
+    background-image:
+      radial-gradient(2px 2px at 12% 18%, #ffe9a8, transparent),
+      radial-gradient(1.5px 1.5px at 32% 8%, #fff, transparent),
+      radial-gradient(2px 2px at 58% 22%, #ffe9a8, transparent),
+      radial-gradient(1.5px 1.5px at 78% 12%, #fff, transparent),
+      radial-gradient(2px 2px at 90% 30%, #ffe9a8, transparent),
+      radial-gradient(1.5px 1.5px at 45% 34%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 22% 42%, #fff, transparent),
+      radial-gradient(2px 2px at 68% 44%, #ffe9a8, transparent);
+  }
+  /* Menu sosmed premium — pojok kanan atas */
+  .social { position:fixed; top:14px; right:14px; z-index:50;
+    display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
+  .social .toggle {
+    width:48px; height:48px; border-radius:50%; cursor:pointer; border:2px solid #f5c451;
+    background:radial-gradient(circle at 32% 28%, #2a3550, #080d18 72%);
+    color:#ffd96e; font-size:24px; line-height:1;
+    box-shadow:0 6px 18px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.25);
+    transition:transform .18s ease;
+  }
+  .social .toggle:hover { transform:scale(1.07); }
+  .social .menu { display:none; flex-direction:column; align-items:flex-end; gap:9px; }
+  .social.open .menu { display:flex; animation:drop .22s ease; }
+  @keyframes drop { from { opacity:0; transform:translateY(-10px);} to { opacity:1; transform:none;} }
+  .social a.row { display:flex; align-items:center; gap:8px; text-decoration:none; }
+  .social .chip {
+    background:rgba(13,20,36,.92); border:1px solid rgba(245,196,81,.55);
+    color:#fff; font-size:13px; font-weight:700; padding:6px 12px; border-radius:20px;
+  }
+  .social .icon {
+    width:48px; height:48px; border-radius:50%; flex:0 0 48px;
+    border:2px solid #f5c451;
+    background:radial-gradient(circle at 32% 28%, #2a3550, #080d18 72%);
+    box-shadow:0 6px 18px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.25);
+    display:flex; align-items:center; justify-content:center;
+    transition:transform .18s ease;
+  }
+  .social a.row:hover .icon { transform:scale(1.08); }
+  .social svg { width:26px; height:26px; }
+
+  .wrap { position:relative; max-width:680px; margin:0 auto; padding:64px 22px 56px; text-align:center; }
+  .badge { display:inline-block; padding:7px 16px; border-radius:22px; font-size:13px; font-weight:800;
+    letter-spacing:.14em; color:#10131c;
+    background:linear-gradient(90deg,#f5c451,#ffde8a); box-shadow:0 4px 14px rgba(245,196,81,.35); }
+  h1 { font-size:clamp(40px,9vw,64px); margin:20px 0 8px; text-shadow:0 4px 24px rgba(0,0,0,.45); }
+  .tagline { color:#d7e6f5; font-size:17px; line-height:1.55; max-width:520px; margin:0 auto; }
+  .slime { width:170px; height:170px; margin:30px auto 6px; position:relative;
+    animation:bounce 2.2s ease-in-out infinite; }
+  @keyframes bounce { 0%,100%{transform:translateY(0) scale(1,1);} 30%{transform:translateY(-26px) scale(.96,1.05);}
+    55%{transform:translateY(0) scale(1.06,.92);} 70%{transform:translateY(-8px) scale(1,1);} }
+  .card { background:rgba(10,17,32,.78); border:1px solid rgba(245,196,81,.45); border-radius:24px;
+    padding:28px 24px; margin-top:26px; backdrop-filter:blur(8px);
+    box-shadow:0 18px 44px rgba(0,0,0,.45); }
+  .download {
+    display:inline-block; border:none; cursor:pointer; text-decoration:none;
+    background:linear-gradient(90deg,#f5c451,#ffde8a); color:#10131c;
+    font-size:19px; font-weight:900; padding:17px 38px; border-radius:34px;
+    box-shadow:0 10px 26px rgba(245,196,81,.4); transition:transform .15s ease;
+  }
+  .download:hover { transform:translateY(-2px) scale(1.02); }
+  .download:disabled { opacity:.65; cursor:wait; transform:none; }
+  .meta { margin-top:16px; color:#b9c6d8; font-size:14px; line-height:1.7; }
+  .meta b { color:#fff; }
+  .sha { word-break:break-all; font-family:ui-monospace,Consolas,monospace; font-size:11.5px; color:#8fa5bd; }
+  .steps { text-align:left; margin:22px auto 0; max-width:460px; color:#d7e6f5; line-height:1.75; font-size:15px; }
+  .steps li { margin-left:20px; }
+  .play { display:inline-block; margin-top:20px; color:#ffd96e; font-weight:700; text-decoration:none;
+    border:1px solid rgba(245,196,81,.6); padding:11px 24px; border-radius:26px; }
+  .play:hover { background:rgba(245,196,81,.14); }
+  footer { margin-top:34px; color:#8fa5bd; font-size:13px; line-height:1.7; }
+  footer a { color:#ffd96e; text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="stars"></div>
+
+<!-- Menu sosmed premium, pojok kanan atas -->
+<nav class="social" id="social" aria-label="Sosial media Nexora Games">
+  <button class="toggle" id="socialToggle" aria-label="Buka menu sosial media" title="Sosmed Nexora Games">★</button>
+  <div class="menu">
+    <a class="row" href="https://www.tiktok.com/@nexora_games2026" target="_blank" rel="noopener">
+      <span class="chip">TikTok</span>
+      <span class="icon"><svg viewBox="0 0 24 24" fill="none"><path d="M14 4v9.5" stroke="#25F4EE" stroke-width="2.6" transform="translate(-1.2,0)"/><path d="M14 4v9.5" stroke="#FE2C55" stroke-width="2.6" transform="translate(1.2,0)"/><path d="M14 4v9.5" stroke="#fff" stroke-width="2.6"/><path d="M14 4c.6 2.6 2.4 4.2 5 4.4" stroke="#fff" stroke-width="2.6" fill="none"/><circle cx="10.5" cy="16.5" r="3.6" fill="#fff"/></svg></span>
+    </a>
+    <a class="row" href="https://youtube.com/@nexora_games2026?si=JD0f0GltOGOvn0UE" target="_blank" rel="noopener">
+      <span class="chip">YouTube</span>
+      <span class="icon"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12.5" rx="3.6" fill="#FF0033"/><path d="M10.2 9.4v5.7l5-2.85z" fill="#fff"/></svg></span>
+    </a>
+    <a class="row" href="https://tap-apks1.github.io/" target="_blank" rel="noopener">
+      <span class="chip">Website</span>
+      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="#6FE3FF" stroke-width="1.8"><circle cx="12" cy="12" r="8.6"/><ellipse cx="12" cy="12" rx="3.9" ry="8.6"/><path d="M3.4 12h17.2M5 7h14M5 17h14"/></svg></span>
+    </a>
+    <a class="row" href="https://t.me/nexora_games2026" target="_blank" rel="noopener">
+      <span class="chip">Telegram</span>
+      <span class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4" fill="#2AABE2"/><path d="M6.2 12.4 17.8 7.2l-2.2 9.9-3.4-3.4-2.2 2.6-.4-3.1z" fill="#fff"/></svg></span>
+    </a>
+  </div>
+</nav>
+
+<main class="wrap">
+  <span class="badge">★ NEXORA GAMES ★</span>
+
+  <div class="slime" aria-hidden="true">
+    <svg viewBox="0 0 200 200" width="170" height="170">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#96f0aa"/><stop offset="1" stop-color="#2ea85c"/>
+        </linearGradient>
+      </defs>
+      <path d="M22 168 L22 104 A78 78 0 0 1 178 104 L178 168 Q100 186 22 168 Z" fill="url(#g)"/>
+      <ellipse cx="70" cy="72" rx="30" ry="17" fill="#ffffff" opacity=".38"/>
+      <ellipse cx="74" cy="122" rx="9" ry="13" fill="#10281a"/>
+      <ellipse cx="126" cy="122" rx="9" ry="13" fill="#10281a"/>
+      <circle cx="77" cy="117" r="3.4" fill="#fff"/><circle cx="129" cy="117" r="3.4" fill="#fff"/>
+      <path d="M84 140 Q100 154 116 140" stroke="#10281a" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <ellipse cx="52" cy="140" rx="12" ry="7" fill="#ff8ca0" opacity=".55"/>
+      <ellipse cx="148" cy="140" rx="12" ry="7" fill="#ff8ca0" opacity=".55"/>
+    </svg>
+  </div>
+
+  <h1>Slime Skyward</h1>
+  <p class="tagline">Tahan untuk mengisi lompatan, arahkan, lalu lepaskan.
+    Panjat gang kota, menara, awan — sampai ke luar angkasa!</p>
+
+  <section class="card">
+    <button class="download" id="downloadBtn" disabled>★ &nbsp;Versi Offline Total Sedang Disiapkan</button>
+    <p class="meta">
+      <b>Versi 1.1 Offline</b> &nbsp;•&nbsp; Android <b>7.0+</b><br>
+      Fullscreen portrait • Menu sosmed premium di pojok kanan atas<br>
+      Single player, dimainkan <b>tanpa internet sama sekali</b> setelah terinstal.
+      Tombol unduh akan aktif di halaman ini begitu APK offline selesai.
+    </p>
+    <ol class="steps">
+      <li>Setelah tombol unduh aktif, ketuk tombol <b>Unduh APK Android</b> di atas.</li>
+      <li>Buka berkas <b>Slime-Skyward-Nexora.apk</b> yang terunduh.</li>
+      <li>Izinkan instalasi dari sumber ini bila diminta, lalu ketuk <b>Instal</b>.</li>
+      <li>Mainkan, dan ketuk bintang emas ★ di pojok kanan atas untuk membuka sosmed kami.</li>
+    </ol>
+    <a class="play" href="https://tesaguridesu.com/games/slime-skyward/?lang=en" target="_blank" rel="noopener">▶ Main versi web</a>
+  </section>
+
+  <footer>
+    Dibungkus menjadi aplikasi Android oleh <b>Nexora Games</b>.<br>
+    Game asli: <a href="https://tesaguridesu.com/games/slime-skyward/?lang=en" target="_blank" rel="noopener">Slime to the Heavens — tesaguridesu.com</a>
+  </footer>
+</main>
+
+<script>
+  // Menu sosmed: buka/tutup, otomatis menutup setelah 5 detik
+  var social = document.getElementById('social');
+  var timer = null;
+  document.getElementById('socialToggle').addEventListener('click', function () {
+    social.classList.toggle('open');
+    clearTimeout(timer);
+    if (social.classList.contains('open')) {
+      timer = setTimeout(function () { social.classList.remove('open'); }, 5000);
+    }
+  });
+
+  // Unduh APK: berkas disimpan ter-encode (base64) di repo ini,
+  // lalu dirakit kembali menjadi .apk langsung di browser.
+  document.getElementById('downloadBtn').addEventListener('click', function () {
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = 'Menyiapkan unduhan…';
+    fetch('Slime-Skyward-Nexora.apk.b64.txt')
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (b64) {
+        var clean = b64.replace(/\s+/g, '');
+        var bin = atob(clean);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        var blob = new Blob([bytes], { type: 'application/vnd.android.package-archive' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'Slime-Skyward-Nexora.apk';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+        btn.disabled = false;
+        btn.innerHTML = '⬇ &nbsp;Unduh APK Android';
+      })
+      .catch(function () {
+        btn.disabled = false;
+        btn.textContent = 'Gagal — ketuk untuk coba lagi';
+      });
+  });
+</script>
+</body>
+</html>
