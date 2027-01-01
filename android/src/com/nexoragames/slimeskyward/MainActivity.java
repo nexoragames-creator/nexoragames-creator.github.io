@@ -14,8 +14,6 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.net.ConnectivityManager;
-import android.net.NetworkInfo;
 import android.net.Uri;
 import android.net.http.SslError;
 import android.os.Build;
@@ -29,8 +27,10 @@ import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
+import android.webkit.MimeTypeMap;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -41,11 +41,30 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+
 public class MainActivity extends Activity {
 
-    // ====== LINK GAME & SOSMED (edit di sini bila perlu) ======
+    // ====== GAME CACHE OFFLINE & LINK SOSMED (edit di sini bila perlu) ======
+    // Pertama kali dibuka (online), seluruh berkas game tersimpan di
+    // penyimpanan internal aplikasi. Setelah itu game dimainkan dari
+    // cache lokal tersebut: offline total, tanpa koneksi sama sekali.
+    private static final String GAME_HOST = "tesaguridesu.com";
+    private static final String GAME_PATH_PREFIX = "/games/slime-skyward/";
     private static final String GAME_URL =
-            "https://tesaguridesu.com/games/slime-skyward/?lang=en";
+            "https://" + GAME_HOST + GAME_PATH_PREFIX + "?lang=en";
     private static final String TIKTOK_URL =
             "https://www.tiktok.com/@nexora_games2026";
     private static final String YOUTUBE_URL =
@@ -285,7 +304,7 @@ public class MainActivity extends Activity {
         layout.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Nexora Games  •  Memuat permainan…");
+        subtitle.setText("Nexora Games  •  Memuat permainan…\nPertama kali online, berikutnya offline");
         subtitle.setTextColor(Color.parseColor("#B9C6D8"));
         subtitle.setTextSize(14);
         subtitle.setGravity(Gravity.CENTER);
@@ -317,7 +336,7 @@ public class MainActivity extends Activity {
         layout.setBackgroundColor(Color.parseColor("#0A1120"));
 
         TextView title = new TextView(this);
-        title.setText("Koneksi terputus");
+        title.setText("Game gagal dimuat");
         title.setTextColor(Color.WHITE);
         title.setTextSize(22);
         title.setTypeface(Typeface.DEFAULT_BOLD);
@@ -325,7 +344,7 @@ public class MainActivity extends Activity {
         layout.addView(title);
 
         TextView message = new TextView(this);
-        message.setText("Game ini memerlukan internet.\nPeriksa koneksi Kak, lalu coba lagi.");
+        message.setText("Pertama kali membuka perlu internet agar game\ntersimpan di HP. Setelah itu bisa offline total.\nPeriksa koneksi Kak, lalu coba lagi.");
         message.setTextColor(Color.parseColor("#B9C6D8"));
         message.setTextSize(15);
         message.setGravity(Gravity.CENTER);
@@ -411,6 +430,31 @@ public class MainActivity extends Activity {
                 return handleUrl(Uri.parse(url));
             }
 
+            /**
+             * Cache offline: berkas game yang sudah pernah dimuat
+             * disajikan dari penyimpanan lokal. Yang belum ada diambil
+             * sekali dari server aslinya lalu disimpan. Sumber daya
+             * eksternal lain (iklan/analitik) diblokir.
+             */
+            @Override
+            public WebResourceResponse shouldInterceptRequest(
+                    WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (uri != null && GAME_HOST.equals(uri.getHost())
+                        && uri.getPath() != null
+                        && uri.getPath().startsWith(GAME_PATH_PREFIX)
+                        && "GET".equalsIgnoreCase(request.getMethod())) {
+                    return serveCachedOrFetch(uri);
+                }
+                String scheme = uri == null ? null : uri.getScheme();
+                if ("http".equals(scheme) || "https".equals(scheme)) {
+                    return new WebResourceResponse("text/plain", "UTF-8",
+                            404, "Offline", new HashMap<String, String>(),
+                            new ByteArrayInputStream(new byte[0]));
+                }
+                return null;
+            }
+
             @Override
             public void onPageFinished(WebView view, String url) {
                 firstLoadDone = true;
@@ -468,14 +512,128 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** Domain game tetap di dalam aplikasi; tautan lain dibuka di aplikasi/browser luar. */
+    /**
+     * Sajikan berkas game dari cache lokal; bila belum ada, ambil sekali
+     * dari server aslinya, simpan, lalu sajikan. Setelah pemuatan pertama
+     * selesai, seluruh game tersedia offline di perangkat.
+     */
+    private WebResourceResponse serveCachedOrFetch(Uri uri) {
+        String path = uri.getPath() == null ? "" : uri.getPath();
+        try {
+            path = URLDecoder.decode(path, StandardCharsets.UTF_8.name());
+        } catch (Exception ignored) {
+            // pakai path apa adanya
+        }
+        String relative = path.substring(GAME_PATH_PREFIX.length());
+        if (relative.isEmpty() || relative.endsWith("/")) {
+            relative = relative + "index.html";
+        }
+        if (relative.contains("..")) {
+            return emptyResponse(403, "Forbidden");
+        }
+        File cacheFile = new File(new File(getFilesDir(), "game-cache"), relative);
+        String mime = mimeTypeFor(relative);
+        String encoding = (mime.startsWith("text/")
+                || mime.contains("javascript") || mime.contains("json"))
+                ? "UTF-8" : null;
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Cache-Control", "no-store");
+        headers.put("Access-Control-Allow-Origin", "*");
+        try {
+            if (cacheFile.isFile() && cacheFile.length() > 0) {
+                return new WebResourceResponse(mime, encoding, 200, "OK",
+                        headers, new FileInputStream(cacheFile));
+            }
+            byte[] data = fetchBytes(uri.toString());
+            if (data == null || data.length == 0) {
+                return emptyResponse(503, "Offline");
+            }
+            saveToCache(cacheFile, data);
+            return new WebResourceResponse(mime, encoding, 200, "OK",
+                    headers, new ByteArrayInputStream(data));
+        } catch (IOException e) {
+            return emptyResponse(503, "Offline");
+        }
+    }
+
+    private WebResourceResponse emptyResponse(int status, String reason) {
+        return new WebResourceResponse("text/plain", "UTF-8", status, reason,
+                new HashMap<String, String>(),
+                new ByteArrayInputStream(new byte[0]));
+    }
+
+    private byte[] fetchBytes(String url) throws IOException {
+        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        conn.setConnectTimeout(20000);
+        conn.setReadTimeout(60000);
+        conn.setInstanceFollowRedirects(true);
+        conn.setRequestProperty("User-Agent",
+                "Mozilla/5.0 (Linux; Android) NexoraGamesAndroid/1.1");
+        int code = conn.getResponseCode();
+        if (code < 200 || code >= 300) {
+            conn.disconnect();
+            return null;
+        }
+        try (InputStream in = conn.getInputStream();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[16384];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+            }
+            return out.toByteArray();
+        } finally {
+            conn.disconnect();
+        }
+    }
+
+    private void saveToCache(File cacheFile, byte[] data) {
+        try {
+            File parent = cacheFile.getParentFile();
+            if (parent != null && !parent.exists()) parent.mkdirs();
+            File tmp = new File(cacheFile.getAbsolutePath() + ".tmp");
+            try (FileOutputStream out = new FileOutputStream(tmp)) {
+                out.write(data);
+            }
+            if (!tmp.renameTo(cacheFile)) {
+                try (FileOutputStream out = new FileOutputStream(cacheFile)) {
+                    out.write(data);
+                }
+                tmp.delete();
+            }
+        } catch (IOException ignored) {
+            // Cache gagal disimpan: game tetap jalan dari jaringan kali ini.
+        }
+    }
+
+    private String mimeTypeFor(String path) {
+        String lower = path.toLowerCase();
+        if (lower.endsWith(".html") || lower.endsWith(".htm")) return "text/html";
+        if (lower.endsWith(".js") || lower.endsWith(".mjs")) return "text/javascript";
+        if (lower.endsWith(".css")) return "text/css";
+        if (lower.endsWith(".json")) return "application/json";
+        if (lower.endsWith(".wasm")) return "application/wasm";
+        if (lower.endsWith(".svg")) return "image/svg+xml";
+        if (lower.endsWith(".mp3")) return "audio/mpeg";
+        if (lower.endsWith(".ogg")) return "audio/ogg";
+        if (lower.endsWith(".wav")) return "audio/wav";
+        if (lower.endsWith(".m4a")) return "audio/mp4";
+        int dot = lower.lastIndexOf('.');
+        if (dot >= 0) {
+            String mime = MimeTypeMap.getSingleton()
+                    .getMimeTypeFromExtension(lower.substring(dot + 1));
+            if (mime != null) return mime;
+        }
+        return "application/octet-stream";
+    }
+
+    /** Halaman game tetap di dalam aplikasi; tautan lain dibuka di aplikasi/browser luar. */
     private boolean handleUrl(Uri uri) {
         if (uri == null) return true;
         String scheme = uri.getScheme();
         if ("http".equals(scheme) || "https".equals(scheme)) {
-            String host = uri.getHost();
-            if (host != null && (host.equals("tesaguridesu.com")
-                    || host.endsWith(".tesaguridesu.com"))) {
+            if (GAME_HOST.equals(uri.getHost()) && uri.getPath() != null
+                    && uri.getPath().startsWith(GAME_PATH_PREFIX)) {
                 return false;
             }
             openExternal(uri.toString(), new String[]{});
@@ -490,10 +648,7 @@ public class MainActivity extends Activity {
     }
 
     private void loadGame() {
-        if (!isOnline()) {
-            showError();
-            return;
-        }
+        // Cache offline: muat pertama online, berikutnya dari cache lokal.
         errorOverlay.setVisibility(View.GONE);
         if (!firstLoadDone) loadingOverlay.setVisibility(View.VISIBLE);
         if (webView.getUrl() == null) {
@@ -506,14 +661,6 @@ public class MainActivity extends Activity {
     private void showError() {
         loadingOverlay.setVisibility(View.GONE);
         errorOverlay.setVisibility(View.VISIBLE);
-    }
-
-    private boolean isOnline() {
-        ConnectivityManager cm = (ConnectivityManager)
-                getSystemService(Context.CONNECTIVITY_SERVICE);
-        if (cm == null) return true;
-        NetworkInfo info = cm.getActiveNetworkInfo();
-        return info != null && info.isConnected();
     }
 
     private void openExternal(String url, String[] preferredPackages) {

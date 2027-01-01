@@ -8,12 +8,14 @@ oleh Nexora Games. APK siap diunduh langsung dari halaman utama.
 
 ## Tentang aplikasi
 
-- Package: `com.nexoragames.slimeskyward` • Versi 1.0 • 89 KB
+- Package: `com.nexoragames.slimeskyward` • Versi 1.1 • 93 KB
 - Minimal Android 7.0 (API 24), fullscreen portrait, single player
+- Cache offline: pertama dibuka online sampai game termuat penuh,
+  setelah itu dimainkan offline total dari cache lokal di HP
 - Menu sosmed premium di pojok kanan atas: tombol bintang emas kecil yang
   membuka TikTok, YouTube, Website, dan Telegram Nexora Games, lalu menutup
   otomatis agar tidak menghalangi permainan
-- SHA-256 APK: `22de6305d687c769ac559aff724df8809f2ae93dd6a551f9e9dca853a89f75f9`
+- SHA-256 APK: `6ef15d394fe69874bc2775938daa4fe34c22831957a8143eebfda3df9edeff1d`
 
 Berkas `Slime-Skyward-Nexora.apk.b64.txt` adalah APK yang disimpan dalam
 format base64; tombol unduh di halaman utama merakitnya kembali menjadi
